@@ -1,4 +1,4 @@
-package com.example.railmap
+package xyz.nikabyn.navigate
 
 import android.app.Application
 import android.os.Bundle
@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
-import com.example.railmap.ui.theme.RailmapTheme
 import org.maplibre.compose.expressions.dsl.all
 import org.maplibre.compose.expressions.dsl.and
 import org.maplibre.compose.expressions.dsl.any
@@ -68,6 +67,7 @@ import org.maplibre.compose.sources.getBaseSource
 import org.maplibre.compose.sources.rememberVectorTileSource
 import org.maplibre.compose.style.Projection
 import org.maplibre.spatialk.geojson.BoundingBox
+import xyz.nikabyn.navigate.ui.theme.UiTheme
 
 const val ormUrlBase = "http://10.42.0.154:8000"
 
@@ -108,8 +108,8 @@ class MainActivity : ComponentActivity() {
             SystemBarStyle.auto(0xffffff, 0x000000)
         )
         setContent {
-            RailmapTheme {
-                RailmapApp()
+            UiTheme {
+                NavigateUi()
             }
         }
     }
@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
 
 @PreviewScreenSizes
 @Composable
-fun RailmapApp() {
+fun NavigateUi() {
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
 
     NavigationSuiteScaffold(
@@ -451,14 +451,14 @@ fun MyMap(
 
     @Composable
     fun ZoomLabel(modifier: Modifier = Modifier) {
+
         val mapState =
             checkNotNull(LocalMapState.current) { "ZoomLabel must be inside a map overlay" }
         Text("Zoom %.1f".format(mapState.cameraPosition.zoom), modifier)
     }
 
     MaplibreMap(
-        state = mapState,
-        viewportInsets = viewportInsets,
+        state = mapState
     ) {
         include(MapOverlay.Default)
         ZoomLabel(

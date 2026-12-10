@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.railmap"
+    namespace = "xyz.nikabyn.navigate"
     compileSdk {
         version = preview("37.2")
     }
 
     defaultConfig {
-        applicationId = "com.example.railmap"
+        applicationId = "xyz.nikabyn.navigate"
         minSdk = 33
         targetSdk = 37
         versionCode = 1

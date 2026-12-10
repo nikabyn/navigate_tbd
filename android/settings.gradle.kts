@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Railmap"
+rootProject.name = "Navigate"
 include(":app")

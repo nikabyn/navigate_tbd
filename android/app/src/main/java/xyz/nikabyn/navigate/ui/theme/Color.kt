@@ -1,4 +1,4 @@
-package com.example.railmap.ui.theme
+package xyz.nikabyn.navigate.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
