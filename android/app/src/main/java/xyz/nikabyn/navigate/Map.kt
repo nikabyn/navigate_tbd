@@ -1,8 +1,8 @@
 package xyz.nikabyn.navigate
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
@@ -36,6 +36,7 @@ import org.maplibre.compose.overlay.include
 import org.maplibre.compose.sources.TileSetOptions
 import org.maplibre.compose.sources.VectorTileSource
 import org.maplibre.compose.sources.rememberVectorTileSource
+import org.maplibre.compose.util.DpPadding
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
 
@@ -43,7 +44,7 @@ import org.maplibre.spatialk.geojson.Position
 @Composable
 fun BaseMap(
     modifier: Modifier = Modifier,
-    viewportInsets: PaddingValues = PaddingValues(0.dp),
+    viewportInsets: DpPadding = DpPadding(),
     overlay: @Composable @UiComposable MapOverlayScope.() -> Unit = { include(MapOverlay.Default) }
 ) {
 //    val styleJson = LocalResources.current.openRawResource(R.raw.base_colored).bufferedReader()
@@ -343,12 +344,23 @@ fun BaseMap(
             }
         }
 
+    LaunchedEffect(viewportInsets) {
+        val pos = mapState.cameraPosition
+        mapState.setCameraPosition(
+            CameraPosition(
+                pos.center,
+                pos.zoom,
+                pos.bearing,
+                pos.pitch,
+                viewportInsets
+            )
+        )
+    }
 
     MaplibreMap(
         modifier = modifier,
         state = mapState,
         overlay = overlay,
-        viewportInsets = viewportInsets,
     )
 }
 

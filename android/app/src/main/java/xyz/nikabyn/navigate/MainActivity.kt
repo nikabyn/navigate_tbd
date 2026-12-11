@@ -6,64 +6,78 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Route
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.material3.ZoomButtons
 import org.maplibre.compose.resource.MapRequestInterceptor
+import org.maplibre.compose.util.DpPadding
 import xyz.nikabyn.navigate.ui.theme.UiTheme
+import kotlin.math.roundToInt
 
 const val ormUrlBase = "http://10.42.0.154:8000"
 
@@ -121,36 +135,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @PreviewScreenSizes
 @Composable
 fun NavigateUi() {
-    val scope = rememberCoroutineScope()
-
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
-    val bottomSheetScaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberStandardBottomSheetState(
-            initialValue = SheetValue.PartiallyExpanded,
-            confirmValueChange = { it != SheetValue.Hidden }
-        )
-    )
-
-    val bottomSheetScrollState = rememberScrollState()
-    var rememberDragDelta = rememberSaveable { 0f }
-    val baseMapInsets by remember {
-        derivedStateOf {
-            when (bottomSheetScaffoldState.bottomSheetState.currentValue) {
-                SheetValue.Expanded ->
-                    PaddingValues(bottom = 400.dp)
-
-                SheetValue.PartiallyExpanded ->
-                    PaddingValues(bottom = 32.dp)
-
-                else -> PaddingValues.Zero
-            }
-        }
-    }
-
 
     NavigationSuiteScaffold(
         navigationSuiteItems = {
@@ -170,80 +158,84 @@ fun NavigateUi() {
         },
         layoutType = NavigationSuiteType.ShortNavigationBarCompact,
     ) {
-        BottomSheetScaffold(
-            sheetSwipeEnabled = false,
-            sheetDragHandle = {
-                BottomSheetDefaults.DragHandle(
-                    modifier = Modifier.draggable(
-                        orientation = Orientation.Vertical,
-                        state = rememberDraggableState { delta ->
-                            rememberDragDelta += delta
-                        },
-                        onDragStopped = { velocity ->
-                            scope.launch {
-                                if (velocity < 0) {
-                                    bottomSheetScaffoldState.bottomSheetState.expand()
-                                } else {
-                                    bottomSheetScaffoldState.bottomSheetState.partialExpand()
-                                }
-                            }
-                        }
-                    )
-                )
-            },
-            sheetContent = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 400.dp)
-                        .fillMaxHeight()
-                        .verticalScroll(bottomSheetScrollState)
+        Box(Modifier.fillMaxSize()) {
+            val topInset = WindowInsets
+                .systemBars
+                .only(WindowInsetsSides.Top)
+                .asPaddingValues()
+                .calculateTopPadding()
+            var bottomInset by remember { mutableStateOf(0.dp) }
+
+            val dragHandleContent: @Composable BoxScope.() -> Unit = {
+                Row(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(200.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) { }
-
-                    Spacer(Modifier.height(50.dp))
-
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(200.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) { }
-
-                    Spacer(Modifier.height(50.dp))
-
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(200.dp)
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
-                    ) { }
+                    val style = MaterialTheme.typography.titleMedium
+                    Text(
+                        "RE50",
+                        color = MaterialTheme.colorScheme.inverseOnSurface,
+                        modifier = Modifier
+                            .background(
+                                MaterialTheme.colorScheme.onSurface,
+                                RoundedCornerShape(4.dp)
+                            )
+                            .padding(horizontal = 8.dp),
+                        fontWeight = FontWeight.Bold,
+                        style = style,
+                    )
+                    Text(
+                        "Transfer in 1h 24min in Dresden Neustadt",
+                        fontWeight = FontWeight.Bold,
+                        style = style,
+                    )
                 }
-            },
-            scaffoldState = bottomSheetScaffoldState,
-        ) {
-            // Fix for flickering when resizing bottom sheet
-            val showingBottomSheet = bottomSheetScaffoldState.bottomSheetState.isVisible
+            }
+
+            BottomSheet(
+                Modifier
+                    .zIndex(1f)
+                    .fillMaxSize(),
+                topInset = topInset,
+                onStateChanged = { [_, height] -> bottomInset = height },
+                dragHandleContent = dragHandleContent,
+            ) {
+                val scrollState = rememberScrollState()
+
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(scrollState),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for (i in 0..5) {
+                        Card(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(200.dp),
+                            colors = CardDefaults.cardColors()
+                        ) {}
+                    }
+                }
+            }
+
             BaseMap(
-                modifier = Modifier.padding(bottom = if (showingBottomSheet) 1.dp else 0.dp),
-                viewportInsets = baseMapInsets,
+                modifier = Modifier
+                    .zIndex(0f)
+                    .fillMaxSize(),
+                viewportInsets = DpPadding(top = topInset, bottom = bottomInset),
             ) {
                 // TODO Add attribution back in
-
                 Box(
                     Modifier
                         .fillMaxSize()
                         .padding(
                             start = 24.dp,
                             end = 24.dp,
-                            top = 16.dp
-                        )
-                        .windowInsetsPadding(
-                            WindowInsets.statusBars.only(WindowInsetsSides.Top)
+                            top = topInset + 16.dp
                         )
                 ) {
                     ZoomLabel(Modifier.align(Alignment.TopStart))
@@ -260,8 +252,127 @@ fun NavigateUi() {
     }
 }
 
+enum class SheetValue {
+    Top,
+    Middle,
+    Bottom,
+    Hidden,
+}
+
 @Composable
-fun BottomSheet() {
+fun BottomSheet(
+    modifier: Modifier = Modifier,
+    topInset: Dp,
+    onStateChanged: (Pair<SheetValue, Dp>) -> Unit = {},
+    dragHandleContent: @Composable (BoxScope.() -> Unit) = {},
+    content: @Composable (ColumnScope.() -> Unit) = {}
+) {
+    val density = LocalDensity.current
+    var rootHeightPx by remember { mutableIntStateOf(0) }
+    val topInsetPx = with(density) { (if (topInset == 0.dp) 0.dp else topInset + 8.dp).toPx() }
+    val dragHandleHeight = 64.dp
+    val dragHandleHeightPx = with(density) { dragHandleHeight.toPx() }
+
+    val sheetState = remember { AnchoredDraggableState(SheetValue.Bottom) }
+    fun onSizeChanged(size: IntSize) {
+        rootHeightPx = size.height
+
+        sheetState.updateAnchors(
+            DraggableAnchors {
+                SheetValue.Top at topInsetPx
+                SheetValue.Middle at size.height * 0.4f
+                SheetValue.Bottom at size.height - dragHandleHeightPx
+            }
+        )
+    }
+
+    val flingBehaviour = AnchoredDraggableDefaults.flingBehavior(
+        state = sheetState,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        )
+    )
+
+    LaunchedEffect(sheetState, density) {
+        snapshotFlow {
+            val heightPx = rootHeightPx - sheetState.offset
+            val height = with(density) { heightPx.toDp() }
+            Pair(sheetState.currentValue, height)
+        }
+            .distinctUntilChanged()
+            .collect(onStateChanged)
+    }
+
+    Box(
+        modifier
+            .fillMaxSize()
+            .onSizeChanged(::onSizeChanged)
+            .drawBehind {
+                drawRect(
+                    Color.Black,
+                    alpha = 0.2f * sheetState.progress(SheetValue.Middle, SheetValue.Top),
+                )
+            }
+    ) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset {
+                    IntOffset(
+                        x = 0,
+                        y = sheetState.let {
+                            val y = if (it.offset.isNaN()) {
+                                rootHeightPx - dragHandleHeightPx
+                            } else {
+                                sheetState.requireOffset()
+                            }
+                            y.roundToInt()
+                        },
+                    )
+                }
+                .fillMaxSize()
+                .background(
+                    MaterialTheme.colorScheme.surface,
+                    RoundedCornerShape(
+                        topStart = 16.dp,
+                        topEnd = 16.dp
+                    )
+                )
+        ) {
+            // Only this area receives drag gestures.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(dragHandleHeight)
+                    .anchoredDraggable(
+                        state = sheetState,
+                        orientation = Orientation.Vertical,
+                        flingBehavior = flingBehaviour,
+                    )
+                    .padding(top = 8.dp, bottom = 16.dp, start = 16.dp, end = 16.dp),
+            ) {
+                Box(
+                    Modifier
+                        .width(100.dp)
+                        .height(4.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surfaceVariant,
+                            RoundedCornerShape(
+                                2.dp
+                            )
+                        )
+                        .align(Alignment.TopCenter)
+                )
+
+                Box(Modifier.fillMaxSize()) {
+                    dragHandleContent()
+                }
+            }
+
+            content()
+        }
+    }
 }
 
 enum class AppDestinations(
