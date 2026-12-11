@@ -1,6 +1,5 @@
 package xyz.nikabyn.navigate
 
-import android.annotation.SuppressLint
 import android.app.Application
 import android.os.Bundle
 import android.util.Log
@@ -8,8 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,11 +31,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
@@ -40,8 +43,11 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.compose.ui.unit.dp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import kotlinx.coroutines.launch
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.resource.MapRequestInterceptor
@@ -89,8 +98,19 @@ class App : Application() {
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { splashScreenView ->
+            // TODO set based on map theme
+            WindowCompat.getInsetsController(window, window.decorView)
+                .isAppearanceLightStatusBars = true
+            splashScreenView.remove()
+        }
+
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge() // TODO
+
+        enableEdgeToEdge()
+        window.isNavigationBarContrastEnforced = false
+
         setContent {
             UiTheme {
                 NavigateUi()
@@ -103,6 +123,8 @@ class MainActivity : ComponentActivity() {
 @PreviewScreenSizes
 @Composable
 fun NavigateUi() {
+    val scope = rememberCoroutineScope()
+
     var currentDestination by rememberSaveable { mutableStateOf(AppDestinations.HOME) }
     val bottomSheetScaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberStandardBottomSheetState(
@@ -110,7 +132,22 @@ fun NavigateUi() {
             confirmValueChange = { it != SheetValue.Hidden }
         )
     )
+
     val bottomSheetScrollState = rememberScrollState()
+    var rememberDragDelta = rememberSaveable { 0f }
+    val baseMapInsets by remember {
+        derivedStateOf {
+            when (bottomSheetScaffoldState.bottomSheetState.currentValue) {
+                SheetValue.Expanded ->
+                    PaddingValues(bottom = 400.dp)
+
+                SheetValue.PartiallyExpanded ->
+                    PaddingValues(bottom = 32.dp)
+
+                else -> PaddingValues.Zero
+            }
+        }
+    }
 
 
     NavigationSuiteScaffold(
@@ -131,69 +168,92 @@ fun NavigateUi() {
         },
         layoutType = NavigationSuiteType.ShortNavigationBarCompact,
     ) {
-        @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
-        Scaffold(modifier = Modifier.fillMaxSize()) {
-            BottomSheetScaffold(
-                sheetSwipeEnabled = false,
-                sheetContent = {
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = 400.dp)
-                            .fillMaxHeight()
-                            .verticalScroll(bottomSheetScrollState)
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                        ) { }
+        BottomSheetScaffold(
+            sheetSwipeEnabled = false,
+            sheetDragHandle = {
+                BottomSheetDefaults.DragHandle(
+                    modifier = Modifier.draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { delta ->
+                            rememberDragDelta += delta
+                        },
+                        onDragStopped = { velocity ->
+                            scope.launch {
+                                if (velocity < 0) {
+                                    bottomSheetScaffoldState.bottomSheetState.expand()
+                                } else {
+                                    bottomSheetScaffoldState.bottomSheetState.partialExpand()
+                                }
+                            }
+                        }
+                    )
+                )
+            },
+            sheetContent = {
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 400.dp)
+                        .fillMaxHeight()
+                        .verticalScroll(bottomSheetScrollState)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) { }
 
-                        Spacer(Modifier.height(50.dp))
-
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                        ) { }
-
-                        Spacer(Modifier.height(50.dp))
-
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(200.dp)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                        ) { }
-                    }
-                },
-                scaffoldState = bottomSheetScaffoldState,
-            ) {
-                // Fix for flickering when resizing bottom sheet
-                val showingBottomSheet = bottomSheetScaffoldState.bottomSheetState.isVisible
-                BaseMap(modifier = Modifier.padding(bottom = if (showingBottomSheet) 1.dp else 0.dp)) {
-                    // TODO Add attribution back in
+                    Spacer(Modifier.height(50.dp))
 
                     Box(
                         Modifier
-                            .fillMaxSize()
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                top = 16.dp
-                            )
-                            .windowInsetsPadding(
-                                WindowInsets.statusBars.only(WindowInsetsSides.Top)
-                            )
-                    ) {
-                        ZoomLabel(Modifier.align(Alignment.TopCenter))
-                        DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
-                    }
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) { }
+
+                    Spacer(Modifier.height(50.dp))
+
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                    ) { }
+                }
+            },
+            scaffoldState = bottomSheetScaffoldState,
+        ) {
+            // Fix for flickering when resizing bottom sheet
+            val showingBottomSheet = bottomSheetScaffoldState.bottomSheetState.isVisible
+            BaseMap(
+                modifier = Modifier.padding(bottom = if (showingBottomSheet) 1.dp else 0.dp),
+                viewportInsets = baseMapInsets,
+            ) {
+                // TODO Add attribution back in
+
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(
+                            start = 24.dp,
+                            end = 24.dp,
+                            top = 16.dp
+                        )
+                        .windowInsetsPadding(
+                            WindowInsets.statusBars.only(WindowInsetsSides.Top)
+                        )
+                ) {
+                    ZoomLabel(Modifier.align(Alignment.TopCenter))
+                    DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
                 }
             }
         }
     }
+}
+
+@Composable
+fun BottomSheet() {
 }
 
 enum class AppDestinations(
