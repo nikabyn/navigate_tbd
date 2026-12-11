@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +61,7 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.material3.DisappearingCompassButton
+import org.maplibre.compose.material3.ZoomButtons
 import org.maplibre.compose.resource.MapRequestInterceptor
 import xyz.nikabyn.navigate.ui.theme.UiTheme
 
@@ -244,8 +246,14 @@ fun NavigateUi() {
                             WindowInsets.statusBars.only(WindowInsetsSides.Top)
                         )
                 ) {
-                    ZoomLabel(Modifier.align(Alignment.TopCenter))
-                    DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
+                    ZoomLabel(Modifier.align(Alignment.TopStart))
+                    Column(
+                        Modifier.align(Alignment.TopEnd),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        ZoomButtons()
+                        DisappearingCompassButton()
+                    }
                 }
             }
         }
