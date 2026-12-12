@@ -1,11 +1,16 @@
 package xyz.nikabyn.navigate
 
+import android.util.Log
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiComposable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import org.maplibre.compose.camera.CameraPosition
 import org.maplibre.compose.expressions.dsl.all
@@ -23,6 +28,8 @@ import org.maplibre.compose.expressions.dsl.neq
 import org.maplibre.compose.expressions.dsl.zoom
 import org.maplibre.compose.expressions.value.LineCap
 import org.maplibre.compose.expressions.value.LineJoin
+import org.maplibre.compose.interaction.MapInteractions
+import org.maplibre.compose.interaction.MomentumPlanner
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.BackgroundLayer
 import org.maplibre.compose.layers.FillLayer
@@ -357,10 +364,38 @@ fun BaseMap(
         )
     }
 
+    LaunchedEffect(mapState) {
+        snapshotFlow { mapState.isCameraMoving }
+            .collect { moving ->
+                Log.d("MapDebug", "Camera moving: $moving")
+            }
+    }
+
     MaplibreMap(
-        modifier = modifier,
+        modifier = modifier.pointerInput(mapState) {
+            awaitEachGesture {
+                awaitFirstDown(requireUnconsumed = false)
+
+                mapState.stopCameraMovement()
+            }
+        },
         state = mapState,
         overlay = overlay,
+        interactions = MapInteractions {
+            camera {
+                pan {
+                    onStart {
+                        Log.d("MapDebug", "PAN START")
+                    }
+
+                    momentum {
+                        ease(MomentumPlanner.AndroidFling) {
+                            // TODO
+                        }
+                    }
+                }
+            }
+        }
     )
 }
 

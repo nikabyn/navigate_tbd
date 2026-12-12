@@ -2,7 +2,6 @@ package xyz.nikabyn.navigate
 
 import android.app.Application
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -93,7 +92,7 @@ class App : Application() {
                     req.url
                 }
 
-                Log.d("MapRequests", "${req.url} to $rewritten")
+                // Log.d("MapRequests", "${req.url} to $rewritten")
                 rewritten
             },
             headers = { req ->
