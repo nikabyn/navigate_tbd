@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -24,7 +23,6 @@ import org.maplibre.compose.expressions.dsl.const
 import org.maplibre.compose.expressions.dsl.eq
 import org.maplibre.compose.expressions.dsl.exponential
 import org.maplibre.compose.expressions.dsl.feature
-import org.maplibre.compose.expressions.dsl.gt
 import org.maplibre.compose.expressions.dsl.gte
 import org.maplibre.compose.expressions.dsl.interpolate
 import org.maplibre.compose.expressions.dsl.linear
@@ -37,7 +35,6 @@ import org.maplibre.compose.interaction.MapInteractions
 import org.maplibre.compose.interaction.MomentumPlanner
 import org.maplibre.compose.layers.Anchor
 import org.maplibre.compose.layers.BackgroundLayer
-import org.maplibre.compose.layers.FillExtrusionLayer
 import org.maplibre.compose.layers.FillLayer
 import org.maplibre.compose.layers.LineLayer
 import org.maplibre.compose.map.CameraConstraints
@@ -54,114 +51,7 @@ import org.maplibre.compose.util.DpPadding
 import org.maplibre.compose.util.MaplibreComposable
 import org.maplibre.spatialk.geojson.BoundingBox
 import org.maplibre.spatialk.geojson.Position
-
-@Immutable
-data class MapColors(
-    val base: Color,
-    val building: Color,
-    val landColors: LandColors,
-    val waterColors: WaterColors,
-    val streetColors: StreetColors,
-) {
-    companion object Defaults {
-        val light = MapColors(
-            base = Color(250, 250, 250),
-            building = Color(242, 238, 230, 255),
-            landColors = LandColors.light,
-            waterColors = WaterColors.light,
-            streetColors = StreetColors.light,
-        )
-
-        val dark = MapColors(
-            base = Color(38, 53, 64, 255),
-            building = Color(44, 70, 89, 255),
-            landColors = LandColors.dark,
-            waterColors = WaterColors.dark,
-            streetColors = StreetColors.dark,
-        )
-    }
-}
-
-@Immutable
-data class WaterColors(
-    val water: Color,
-    val shallowOcean: Color,
-    val deepOcean: Color,
-) {
-    companion object Defaults {
-        val light = WaterColors(
-            water = Color(123, 148, 184, 255),
-            shallowOcean = Color(116, 142, 179, 255),
-            deepOcean = Color(62, 104, 180),
-        )
-
-        val dark = WaterColors(
-            water = Color(10, 27, 41, 255),
-            shallowOcean = Color(8, 24, 38, 255),
-            deepOcean = Color(1, 6, 10, 255),
-        )
-    }
-}
-
-@Immutable
-data class LandColors(
-    val farmland: Color,
-    val rock: Color,
-    val forest: Color,
-    val grass: Color,
-    val bush: Color,
-    val wetland: Color,
-    val glacier: Color,
-) {
-    companion object Defaults {
-        val light = LandColors(
-            farmland = Color(233, 242, 206),
-            rock = Color(206, 206, 206),
-            forest = Color(156, 217, 180),
-            grass = Color(209, 229, 195),
-            bush = Color(230, 238, 199),
-            wetland = Color(147, 201, 197),
-            glacier = Color(255, 255, 255),
-        )
-
-        val dark = LandColors(
-            farmland = Color(68, 70, 66, 0),
-            rock = Color(31, 45, 54, 255),
-            forest = Color(43, 82, 82, 255),
-            grass = Color(99, 108, 92, 0),
-            bush = Color(101, 105, 88, 0),
-            wetland = Color(16, 34, 46, 255),
-            glacier = Color(133, 149, 157, 255),
-        )
-    }
-}
-
-@Immutable
-data class StreetColors(
-    val motorway: Color,
-    val primaryStreet: Color,
-    val secondaryStreet: Color,
-    val tertiaryStreet: Color,
-    val minorStreet: Color,
-) {
-    companion object Defaults {
-        val light = StreetColors(
-            motorway = Color(191, 183, 163, 255),
-            primaryStreet = Color(204, 195, 173, 255),
-            secondaryStreet = Color(217, 210, 195, 255),
-            tertiaryStreet = Color(230, 226, 218, 255),
-            minorStreet = Color(237, 233, 225, 255),
-        )
-
-        val dark = StreetColors(
-            motorway = Color(68, 95, 115, 255),
-            primaryStreet = Color(60, 85, 102, 255),
-            secondaryStreet = Color(52, 73, 89, 255),
-            tertiaryStreet = Color(45, 63, 77, 255),
-            minorStreet = Color(42, 59, 71, 255),
-        )
-    }
-}
+import xyz.nikabyn.navigate.ui.theme.MapColors
 
 @Composable
 fun BaseMap(
@@ -173,8 +63,8 @@ fun BaseMap(
     val mapState = rememberMapState(
         baseStyle = baseStyle(),
         initialCameraPosition = CameraPosition(
-            center = Position(10.447683, 51.163375),
-            zoom = 4.5,
+            center = Position(12.373104451344727, 51.33981239692484),
+            zoom = 10.0,
         )
     ) {
         val versatilesShortbread = rememberVectorTileSource(
@@ -216,8 +106,8 @@ fun BaseMap(
         )
 
         Anchor.Below({ it.type == "symbol" }) {
-            RailwayLayers(colorScheme)
             StreetLayers(colorScheme, source = versatilesShortbread)
+            RailwayLayers(colorScheme)
             BuildingsLayers(colorScheme, source = versatilesShortbread)
         }
     }
@@ -271,12 +161,7 @@ fun BaseMap(
 @MaplibreComposable
 @Composable
 fun RailwayLayers(colorScheme: MapColors) {
-    val railColors = interpolate(
-        linear(),
-        zoom(),
-        3 to const(Color(0xFF5D5D5D)),
-        24 to const(Color(0xFF888888)),
-    )
+    val railwayColors = colorScheme.railwayColors
     val railWidth = interpolate(
         linear(),
         zoom(),
@@ -284,6 +169,18 @@ fun RailwayLayers(colorScheme: MapColors) {
         16 to const(2.dp),
         24 to const(20.dp),
     )
+//        width = interpolate(
+//            linear(),
+//            zoom(),
+//            8 to const(0.dp),
+//            9 to const(1.dp),
+//            10 to const(3.dp),
+//            14 to const(2.dp),
+//            16 to const(3.dp),
+//            18 to const(4.dp),
+//            20 to const(30.dp),
+//        ),
+
     val ormSpeedLow = VectorTileSource(
         id = "orm-speed-low",
         uri = "$ormUrlBase/speed_railway_line_low"
@@ -301,23 +198,111 @@ fun RailwayLayers(colorScheme: MapColors) {
         id = "orm-low",
         source = ormSpeedLow,
         sourceLayer = "speed_railway_line_low",
-        color = railColors,
+        color = const(railwayColors.main),
         width = railWidth,
-        filter = feature["state"] eq const("present") and
-                (feature["maxspeed"].asNumber(const(0)) gte interpolate(
-                    linear(),
-                    zoom(),
-                    0 to const(160),
-                    7 to const(0),
-                )),
+        filter = all(
+            feature["state"] eq const("present"),
+            feature["maxspeed"].asNumber(const(0))
+                    gte zoomStops(0 to 160, 7 to 0)
+        ),
     )
+
+
+//    LineLayer(
+//        id = "railway-siding",
+//        source = source,
+//        sourceLayer = "streets",
+//        filter = (feature["kind"] eq const("rail"))
+//                and feature.has("service")
+//                and (feature["tunnel"] neq const(true)),
+//        color = const(railwayColors.siding),
+//        width = interpolate(
+//            linear(),
+//            zoom(),
+//            14 to const(0.dp),
+//            16 to const(3.dp),
+//            18 to const(4.dp),
+//            20 to const(30.dp),
+//        ),
+//        minZoom = 14f,
+//        opacity = opacity(14, 15),
+//        cap = const(LineCap.Round),
+//        join = const(LineJoin.Round),
+//    )
+
+    //    LineLayer(
+//        id = "railway-tunnel",
+//        source = source,
+//        sourceLayer = "streets",
+//        filter = (feature["kind"] eq const("rail"))
+//                and feature.has("service").not()
+//                and (feature["tunnel"] eq const(true)),
+//        color = const(railwayColors.main.copy(alpha = 0.5f)),
+//        width = interpolate(
+//            linear(),
+//            zoom(),
+//            8 to const(0.dp),
+//            9 to const(1.dp),
+//            10 to const(3.dp),
+//            14 to const(2.dp),
+//            16 to const(3.dp),
+//            18 to const(4.dp),
+//            20 to const(30.dp),
+//        ),
+//        minZoom = 8f,
+//        opacity = opacity(8, 9),
+//        cap = const(LineCap.Round),
+//        join = const(LineJoin.Round),
+//    )
+
     LineLayer(
-        minZoom = 7.0f,
-        id = "orm-high",
+        id = "rail_tunnel",
         source = ormHigh,
         sourceLayer = "railway_line_high",
-        color = railColors,
+        filter = all(
+            feature["feature"] eq const("rail"),
+            feature.has("service").not(),
+            feature["state"] eq const("present"),
+            feature["tunnel"] eq const(true)
+        ),
+        color = const(railwayColors.main.copy(alpha = 0.5f)),
+        minZoom = 7f,
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
+
+    LineLayer(
+        id = "rail_service",
+        source = ormHigh,
+        sourceLayer = "railway_line_high",
+        filter = all(
+            feature["feature"] eq const("rail"),
+            feature.has("service"),
+            feature["state"] eq const("present"),
+            feature["tunnel"] neq const(true)
+        ),
+        color = const(railwayColors.siding),
         width = railWidth,
+        minZoom = 13f,
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
+    )
+
+    LineLayer(
+        id = "rail",
+        source = ormHigh,
+        sourceLayer = "railway_line_high",
+        filter = all(
+            feature["feature"] eq const("rail"),
+            feature.has("service").not(),
+            feature["state"] eq const("present"),
+            feature["tunnel"] neq const(true)
+        ),
+        color = const(railwayColors.main),
+        width = railWidth,
+        minZoom = 7f,
+        cap = const(LineCap.Round),
+        join = const(LineJoin.Round),
     )
 }
 
@@ -325,38 +310,7 @@ fun RailwayLayers(colorScheme: MapColors) {
 @Composable
 fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
     val streetColors = colorScheme.streetColors
-
-    fun opacity(from: Number, to: Number) = interpolate(
-        linear(),
-        zoom(),
-        from to const(0),
-        to to const(1)
-    )
-
-    LineLayer(
-        id = "railway-tunnel",
-        source = source,
-        sourceLayer = "streets",
-        filter = (feature["kind"] eq const("rail"))
-                and feature.has("service").not()
-                and (feature["tunnel"] eq const(true)),
-        color = const(Color.DarkGray),
-        width = interpolate(
-            linear(),
-            zoom(),
-            8 to const(0.dp),
-            9 to const(1.dp),
-            10 to const(3.dp),
-            14 to const(2.dp),
-            16 to const(3.dp),
-            18 to const(4.dp),
-            20 to const(30.dp),
-        ),
-        minZoom = 8f,
-        opacity = opacity(8, 9),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
+    val railwayColors = colorScheme.railwayColors
 
     LineLayer(
         id = "street-minor",
@@ -378,7 +332,7 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
             20 to const(120.dp)
         ),
         minZoom = 12f,
-        opacity = opacity(12, 13),
+        opacity = zoomStops(12 to 0, 13 to 1),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
@@ -401,7 +355,7 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
             19 to const(60.dp),
             20 to const(120.dp)
         ),
-        opacity = opacity(10, 11),
+        opacity = zoomStops(10 to 0, 11 to 1),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
@@ -424,7 +378,7 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
             19 to const(64.dp),
             20 to const(130.dp),
         ),
-        opacity = opacity(9, 10),
+        opacity = zoomStops(9 to 0, 10 to 1),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
@@ -449,7 +403,7 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
             20 to const(140.dp),
         ),
         minZoom = 8f,
-        opacity = opacity(8, 9),
+        opacity = zoomStops(8 to 0, 9 to 1),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
@@ -474,32 +428,7 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
             20 to const(160.dp)
         ),
         minZoom = 5f,
-        opacity = opacity(5, 6),
-        cap = const(LineCap.Round),
-        join = const(LineJoin.Round),
-    )
-
-    LineLayer(
-        id = "railway",
-        source = source,
-        sourceLayer = "streets",
-        filter = (feature["kind"] eq const("rail"))
-                and feature.has("service").not()
-                and (feature["tunnel"] neq const(true)),
-        color = const(Color.Black),
-        width = interpolate(
-            linear(),
-            zoom(),
-            8 to const(0.dp),
-            9 to const(1.dp),
-            10 to const(3.dp),
-            14 to const(2.dp),
-            16 to const(3.dp),
-            18 to const(4.dp),
-            20 to const(30.dp),
-        ),
-        minZoom = 8f,
-        opacity = opacity(8, 9),
+        opacity = zoomStops(5 to 0, 6 to 1),
         cap = const(LineCap.Round),
         join = const(LineJoin.Round),
     )
@@ -508,11 +437,10 @@ fun StreetLayers(colorScheme: MapColors, source: VectorTileSource) {
 @MaplibreComposable
 @Composable
 fun BuildingsLayers(colorScheme: MapColors, source: VectorTileSource) {
-    val opacity = interpolate(
-        linear(),
-        zoom(),
-        14 to const(0),
-        15 to const(1),
+    val buildingColors = colorScheme.buildingColors
+    val opacity = zoomStops(
+        14 to 0,
+        15 to 1,
     )
 
     FillLayer(
@@ -520,8 +448,8 @@ fun BuildingsLayers(colorScheme: MapColors, source: VectorTileSource) {
         source = source,
         sourceLayer = "buildings",
         minZoom = 14f,
-        filter = (feature["part"] neq const(true)) and (feature.has("height").not()),
-        color = const(colorScheme.building),
+        filter = (feature["part"] neq const(true)), /*and (feature.has("height").not())*/
+        color = const(buildingColors.building),
         outlineColor = const(Color.Black),
         opacity = opacity,
     )
@@ -531,7 +459,7 @@ fun BuildingsLayers(colorScheme: MapColors, source: VectorTileSource) {
         sourceLayer = "buildings",
         minZoom = 14f,
         filter = feature["part"] neq const(true),
-        color = const(Color.Black),
+        color = const(buildingColors.buildingOutline),
         width = interpolate(
             linear(),
             zoom(),
@@ -540,16 +468,21 @@ fun BuildingsLayers(colorScheme: MapColors, source: VectorTileSource) {
             20 to const(2.dp),
         ),
     )
-    FillExtrusionLayer(
-        id = "building-3d",
-        source = source,
-        sourceLayer = "buildings",
-        minZoom = 14f,
-        filter = feature["height"].asNumber(const(0f)) gt const(0f),
-        color = const(colorScheme.building),
-        height = feature["height"].asNumber(const(0f)),
-        opacity = opacity,
-    )
+//    FillExtrusionLayer(
+//        id = "building-3d",
+//        source = source,
+//        sourceLayer = "buildings",
+//        minZoom = 14f,
+//        filter = feature["height"].asNumber(const(0f)) gt const(0f),
+//        color = const(colorScheme.building),
+//        height = feature["height"].asNumber(const(0f)),
+//        opacity = interpolate(
+//            linear(),
+//            zoom(),
+//            14 to const(0.0f),
+//            15 to const(0.8f),
+//        ),
+//    )
 }
 
 @MaplibreComposable
@@ -728,20 +661,14 @@ fun EnvironmentLayers(
             5 to const(1),
         ),
     )
-
-//        {
-//            "id": "water-dam-area",
-//            "type": "fill",
-//            "source": "versatiles-shortbread",
-//            "source-layer": "dam_polygons",
-//            "minzoom": 12,
-//            "filter": ["==", ["get", "kind"], "dam"],
-//            "paint": {
-//            "fill-color": "rgb(248,244,240)",
-//            "fill-opacity": ["interpolate", ["linear"], ["zoom"], 12, 0, 13, 1]
-//        }
-//        },
 }
+
+fun zoomStops(vararg stops: Pair<Number, Number>) = interpolate(
+    linear(),
+    zoom(),
+    stops = stops.map { [zoom, value] -> zoom to const(value.toFloat()) }.toTypedArray()
+)
+
 
 @Composable
 fun ZoomLabel(modifier: Modifier = Modifier) {

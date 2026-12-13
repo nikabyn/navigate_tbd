@@ -250,8 +250,8 @@ fun AppTheme(
     content: @Composable() () -> Unit
 ) {
     val colorScheme = when {
-        darkTheme -> mediumContrastDarkColorScheme
-        else -> mediumContrastLightColorScheme
+        darkTheme -> highContrastDarkColorScheme
+        else -> highContrastLightColorScheme
     }
 
     MaterialTheme(
