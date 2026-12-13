@@ -68,14 +68,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
 import kotlinx.coroutines.flow.distinctUntilChanged
 import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.material3.DisappearingCompassButton
-import org.maplibre.compose.material3.ZoomButtons
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.util.DpPadding
-import xyz.nikabyn.navigate.ui.theme.UiTheme
+import xyz.nikabyn.navigate.ui.theme.AppTheme
 import kotlin.math.roundToInt
 
 const val ormUrlBase = "http://10.42.0.154:8000"
@@ -115,9 +113,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         splashScreen.setOnExitAnimationListener { splashScreenView ->
-            // TODO set based on map theme
-            WindowCompat.getInsetsController(window, window.decorView)
-                .isAppearanceLightStatusBars = true
+// TODO set based on map theme
+//            WindowCompat.getInsetsController(window, window.decorView)
+//                .isAppearanceLightStatusBars = true
             splashScreenView.remove()
         }
 
@@ -127,7 +125,7 @@ class MainActivity : ComponentActivity() {
         window.isNavigationBarContrastEnforced = false
 
         setContent {
-            UiTheme {
+            AppTheme {
                 NavigateUi()
             }
         }
@@ -238,13 +236,7 @@ fun NavigateUi() {
                         )
                 ) {
                     ZoomLabel(Modifier.align(Alignment.TopStart))
-                    Column(
-                        Modifier.align(Alignment.TopEnd),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ZoomButtons()
-                        DisappearingCompassButton()
-                    }
+                    DisappearingCompassButton(Modifier.align(Alignment.TopEnd))
                 }
             }
         }
