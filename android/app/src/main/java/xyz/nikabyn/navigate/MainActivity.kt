@@ -52,6 +52,8 @@ import org.maplibre.compose.map.DefaultMapRuntime
 import org.maplibre.compose.material3.DisappearingCompassButton
 import org.maplibre.compose.resource.MapRequestInterceptor
 import org.maplibre.compose.util.DpPadding
+import xyz.nikabyn.navigate.map.BaseMap
+import xyz.nikabyn.navigate.map.ZoomLabel
 import xyz.nikabyn.navigate.ui.theme.AppTheme
 
 const val ormUrlBase = "http://10.42.0.154:8000"

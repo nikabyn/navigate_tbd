@@ -1,7 +1,9 @@
 package xyz.nikabyn.navigate.ui.theme
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
+@Immutable
 data class MapColors(
     val base: Color,
     val landColors: LandColors,
@@ -31,6 +33,7 @@ data class MapColors(
     }
 }
 
+@Immutable
 data class WaterColors(
     val water: Color,
     val shallowOcean: Color,
@@ -51,6 +54,7 @@ data class WaterColors(
     }
 }
 
+@Immutable
 data class LandColors(
     val farmland: Color,
     val rock: Color,
@@ -74,7 +78,7 @@ data class LandColors(
         val dark = LandColors(
             farmland = Color(68, 70, 66, 0),
             rock = Color(31, 45, 54, 255),
-            forest = Color(43, 82, 82, 255),
+            forest = Color(38, 67, 77, 255),
             grass = Color(99, 108, 92, 0),
             bush = Color(101, 105, 88, 0),
             wetland = Color(16, 34, 46, 255),
@@ -83,12 +87,14 @@ data class LandColors(
     }
 }
 
+@Immutable
 data class StreetColors(
     val motorway: Color,
     val primaryStreet: Color,
     val secondaryStreet: Color,
     val tertiaryStreet: Color,
     val minorStreet: Color,
+    val path: Color,
 ) {
     companion object Defaults {
         val light = StreetColors(
@@ -97,35 +103,48 @@ data class StreetColors(
             secondaryStreet = Color(217, 210, 195, 255),
             tertiaryStreet = Color(230, 226, 218, 255),
             minorStreet = Color(237, 233, 225, 255),
+            path = Color(237, 233, 225, 255),
         )
 
         val dark = StreetColors(
             motorway = Color(68, 95, 115, 255),
             primaryStreet = Color(60, 85, 102, 255),
             secondaryStreet = Color(52, 73, 89, 255),
-            tertiaryStreet = Color(45, 63, 77, 255),
-            minorStreet = Color(42, 59, 71, 255),
+            tertiaryStreet = Color(47, 67, 82, 255),
+            minorStreet = Color(44, 63, 77, 255),
+            path = Color(44, 63, 77, 255),
         )
     }
 }
 
+@Immutable
 data class RailwayColors(
     val main: Color,
-    val siding: Color,
+    val mainCasing: Color,
+    val tunnel: Color,
+    val tunnelCasing: Color,
+    val service: Color,
 ) {
     companion object Defaults {
         val light = RailwayColors(
-            main = Color(237, 233, 225, 255),
-            siding = Color(237, 233, 225, 255),
+            main = Color(0xFF666564),
+            mainCasing = Color(0xFF403F3E),
+            tunnel = Color(0xff999897),
+            tunnelCasing = Color(0xff595857),
+            service = Color(0xffB3B1AF),
         )
 
         val dark = RailwayColors(
-            main = Color(152, 158, 179, 255),
-            siding = Color(71, 82, 89, 255),
+            main = Color(0xFF62798C),
+            mainCasing = Color(0xFF6B8499),
+            tunnel = Color(0xFF36424D),
+            tunnelCasing = Color(0xFF475866),
+            service = Color(0xFF39434D),
         )
     }
 }
 
+@Immutable
 data class BuildingColors(
     val building: Color,
     val buildingOutline: Color,
